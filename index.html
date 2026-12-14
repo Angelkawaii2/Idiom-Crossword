@@ -7,7 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="成语接龙" />
-  <meta name="theme-color" content="#EEF4F9" />
+  <meta name="theme-color" content="#EEF4F9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#151C22" media="(prefers-color-scheme: dark)" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -19,10 +20,11 @@
     <!-- 顶部栏 -->
     <header class="top-bar">
       <div class="top-left">
-        <button id="btn-home" class="icon-btn-home" aria-label="返回桌面" title="返回桌面">
-          <svg viewBox="0 0 24 24" class="home-svg" aria-hidden="true">
+        <button id="btn-home" class="icon-btn-home" aria-label="打开设置菜单" title="设置">
+          <svg id="home-icon-svg" viewBox="0 0 24 24" class="home-svg hidden" aria-hidden="true">
             <path d="M12 3.2L3 10.6h2.4v8.6h4.8v-5.2h3.6v5.2h4.8v-8.6H21L12 3.2z" fill="#E88B44" stroke="#4D3D2E" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
+          <span id="home-gear-icon" class="home-gear-icon" aria-hidden="true">⚙️</span>
         </button>
         <div class="level-title-wrap">
           <h1 id="level-title" class="level-title">第 1 关</h1>

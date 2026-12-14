@@ -8,7 +8,7 @@
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
   const APP_VERSION = '1.0.0';
-  const APP_BUILD = '20261214-5';
+  const APP_BUILD = '20261214-6';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
@@ -353,6 +353,8 @@
     candidatesGrid: document.getElementById('candidates-grid'),
 
     btnHome: document.getElementById('btn-home'),
+    homeIconSvg: document.getElementById('home-icon-svg'),
+    homeGearIcon: document.getElementById('home-gear-icon'),
     btnDiff: document.getElementById('btn-diff'),
     btnSettings: document.getElementById('btn-settings'),
     btnRestart: document.getElementById('btn-restart'),
@@ -1644,19 +1646,36 @@
       document.addEventListener(evt, unlockAudioAndMaybeStartBgm, { once: true, passive: true });
     });
 
-    // 左上角小房子：返回手机桌面
+    // 顶栏按钮模式：Android App 下左上角为「返回桌面」小房子、右上角为「设置」；
+    // 网页版下左上角直接为「设置」齿轮，隐藏右上角重复的设置按钮
+    const inAndroidApp = hasAndroidBridge() && typeof window.AndroidBridge.goHome === 'function';
+    if (els.homeIconSvg && els.homeGearIcon) {
+      els.homeIconSvg.classList.toggle('hidden', !inAndroidApp);
+      els.homeGearIcon.classList.toggle('hidden', inAndroidApp);
+    }
+    if (inAndroidApp) {
+      els.btnHome.setAttribute('aria-label', '返回桌面');
+      els.btnHome.setAttribute('title', '返回桌面');
+      if (els.btnSettings) els.btnSettings.classList.remove('hidden');
+    } else {
+      els.btnHome.setAttribute('aria-label', '打开设置菜单');
+      els.btnHome.setAttribute('title', '设置');
+      if (els.btnSettings) els.btnSettings.classList.add('hidden');
+    }
+
+    // 左上角按钮：Android App 返回桌面，网页版打开设置菜单
     els.btnHome.addEventListener('click', () => {
       sfxTap();
-      saveCurrentBoardProgress();
-      flushEvents(true);
-      syncToCloud(true);
       if (hasAndroidBridge() && typeof window.AndroidBridge.goHome === 'function') {
+        saveCurrentBoardProgress();
+        flushEvents(true);
+        syncToCloud(true);
         try {
           window.AndroidBridge.goHome();
           return;
         } catch (_) {}
       }
-      showToast('已保存进度，按手机 Home 键即可返回桌面', 'success', 2000);
+      openMenuModal();
     });
 
     els.btnDiff.addEventListener('click', () => { sfxTap(); openMenuModal(); });

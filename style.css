@@ -119,6 +119,11 @@ html, body {
   height: 30px;
 }
 
+.home-gear-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
 .level-title-wrap {
   display: flex;
   flex-direction: column;
@@ -1277,6 +1282,250 @@ body.large-font .adv-cert-tip {
 
 body.large-font .version-footer {
   font-size: 13px;
+}
+
+/* ==================== 夜间模式（跟随系统昼夜自动切换，柔和护眼高对比） ==================== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-page: #151C22;
+    --bg-page-bottom: #0F151A;
+    --board-top: #1D2933;
+    --board-mid: #23313D;
+    --board-bot: #283846;
+    --board-border: #496070;
+
+    --tile-fixed-bg: #36322B;
+    --tile-fixed-edge: #221F1A;
+    --tile-fixed-border: #786B57;
+    --tile-fixed-text: #F4E9D2;
+
+    --tile-empty-bg: #2B3945;
+    --tile-empty-border: #60788A;
+
+    --tile-filled-bg: #5E4E21;
+    --tile-filled-edge: #3D3212;
+    --tile-filled-border: #B69844;
+    --tile-filled-text: #FFF4CE;
+
+    --tile-correct-bg: #2E8B24;
+    --tile-correct-edge: #1E6117;
+    --tile-correct-border: #4DB540;
+    --tile-correct-text: #FFFFFF;
+
+    --tile-error-bg: #C13636;
+    --tile-error-edge: #861F1F;
+    --tile-error-border: #F06A6A;
+    --tile-error-text: #FFFFFF;
+
+    --cursor-color: #FF8C38;
+    --cursor-glow: rgba(255, 140, 56, 0.45);
+
+    --cream-btn: #28333D;
+    --cream-btn-dark: #212B34;
+    --ink-dark: #EDF3F7;
+    --ink-brown: #E8DEC8;
+    --ink-muted: #9EB0BE;
+  }
+
+  .level-title {
+    color: #F2F6FA;
+  }
+
+  .icon-btn-home,
+  .diff-pill,
+  .tool-round-btn {
+    border-color: #536675;
+    box-shadow: 0 3px 0 #11181F;
+  }
+
+  .mini-round-btn {
+    background: #28333D;
+    border-color: #536675;
+    box-shadow: 0 2px 0 #11181F;
+  }
+
+  .tool-help {
+    background: #463B1E;
+    border-color: #A88735;
+    color: #FFF0C2;
+  }
+
+  .tool-help.is-cooldown {
+    background: #232C34;
+    border-color: #42505C;
+    box-shadow: 0 2px 0 #12181E;
+    color: #7D8E9B;
+  }
+
+  .grid-cell.cell-empty.cell-active {
+    background: #3D3324;
+  }
+
+  .flying-tile {
+    background: #3D3324;
+    color: #FFF4D6;
+    border-color: #FF8C38;
+  }
+
+  .cand-tile {
+    background: #26333E;
+    border-color: #586E80;
+    box-shadow: 0 4px 0 #131B22, 0 2px 6px rgba(0, 0, 0, 0.35);
+    color: #F3F7FA;
+  }
+
+  .cand-tile::after {
+    border-color: #3E5263;
+  }
+
+  .cand-tile.cand-error-reusable {
+    background: #462326;
+    border-color: #E05858;
+    color: #FFD5D5;
+    box-shadow: 0 4px 0 #2B1315;
+  }
+
+  .cand-tile.cand-error-reusable::after {
+    border-color: #8A393D;
+  }
+
+  .modal-backdrop {
+    background: rgba(5, 10, 14, 0.72);
+  }
+
+  .modal-card {
+    background: #1B242C;
+    border-color: #4D6273;
+  }
+
+  .modal-header {
+    background: #232F3A;
+    border-bottom-color: #394A58;
+  }
+
+  .modal-close {
+    background: #2C3A46;
+    border-color: #576C7D;
+    color: #EDF3F7;
+  }
+
+  .modal-footer {
+    background: #172027;
+    border-top-color: #30404D;
+  }
+
+  .stat-item,
+  .diff-card,
+  .setting-row,
+  .sync-box,
+  .explain-item,
+  .install-step-item {
+    background: #232E38;
+    border-color: #3E505E;
+  }
+
+  .stat-num,
+  .slider-val {
+    color: #6CE05A;
+  }
+
+  .diff-card.selected {
+    background: #1F3922;
+    border-color: #54B83F;
+  }
+
+  .diff-card-title,
+  .explain-word,
+  .install-steps {
+    color: #F0F5F9;
+  }
+
+  .diff-card-desc,
+  .explain-desc,
+  .adv-label,
+  .adv-custom-row,
+  .adv-cert-tip,
+  .install-step-note {
+    color: #B4C4D0;
+  }
+
+  .explain-pinyin {
+    color: #D2C098;
+  }
+
+  .explain-item.is-done {
+    background: #1B331E;
+    border-color: #459638;
+  }
+
+  .explain-item.is-current {
+    background: #33291E;
+    border-color: #FF8C38;
+  }
+
+  .jump-input-group,
+  .sync-restore-row input,
+  .adv-custom-row input,
+  .seg-btn {
+    background: #1A232B;
+    border-color: #485B6B;
+    color: #EEF4F8;
+  }
+
+  .jump-input-group input {
+    color: #EEF4F8;
+  }
+
+  .btn-secondary,
+  .btn-secondary-sm {
+    background: #2B3742;
+    border-color: #55697A;
+    color: #EDF3F7;
+  }
+
+  .toggle-btn {
+    background: #2E3B46;
+    border-color: #55697A;
+    color: #C4D2DC;
+  }
+
+  .adv-panel {
+    background: #172027;
+    border-color: #374856;
+  }
+
+  .adv-cert-tip,
+  .help-box {
+    background: #202B34;
+    border-color: #3D4F5E;
+    color: #C8D5DF;
+  }
+
+  .sync-header {
+    color: #D9E4EC;
+  }
+
+  .sync-header strong {
+    color: #79C0FF;
+  }
+
+  .sync-status {
+    background: #1D3B21;
+    color: #7EE770;
+  }
+
+  .win-banner {
+    background: linear-gradient(180deg, #3A301A 0%, #2B2415 100%);
+    border-bottom-color: #5C4C28;
+  }
+
+  .win-banner h2 {
+    color: #FFE08A;
+  }
+
+  .win-subtitle {
+    color: #DEC68A;
+  }
 }
 
 /* 高级设置（默认收起、低调小入口） */

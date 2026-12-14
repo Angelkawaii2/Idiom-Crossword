@@ -64,12 +64,14 @@ public class MainActivity extends Activity {
             cacheDir.mkdirs();
         }
 
-        // 状态栏配色与游戏顶栏保持一致，柔和护眼
+        // 状态栏与导航栏跟随系统昼夜自动切换配色
+        int nightFlags = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        boolean isNight = (nightFlags == android.content.res.Configuration.UI_MODE_NIGHT_YES);
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.parseColor("#EEF4F9"));
-        window.setNavigationBarColor(Color.parseColor("#E4EDF5"));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        window.setStatusBarColor(Color.parseColor(isNight ? "#151C22" : "#EEF4F9"));
+        window.setNavigationBarColor(Color.parseColor(isNight ? "#0F151A" : "#E4EDF5"));
+        if (!isNight && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             View decor = window.getDecorView();
             int flags = decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
