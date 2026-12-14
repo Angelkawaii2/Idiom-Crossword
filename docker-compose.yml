@@ -1,0 +1,19 @@
+services:
+  chengyu-dajiangshan:
+    build: .
+    container_name: chengyu-dajiangshan
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8088:3000"
+      - "[::]:8088:3000"
+      - "0.0.0.0:443:3443"
+      - "[::]:443:3443"
+    volumes:
+      - ./data:/app/data
+      - ./certs:/app/certs:ro
+    environment:
+      - PORT=3000
+      - HTTPS_PORT=3443
+      - DATA_DIR=/app/data
+      - CERT_DIR=/app/certs
+      - TZ=Asia/Shanghai

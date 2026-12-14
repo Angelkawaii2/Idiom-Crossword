@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="成语接龙" />
+  <meta name="theme-color" content="#EEF4F9" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>成语接龙</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button id="btn-home" class="icon-btn-home" aria-label="返回桌面" title="返回桌面">
+          <svg viewBox="0 0 24 24" class="home-svg" aria-hidden="true">
+            <path d="M12 3.2L3 10.6h2.4v8.6h4.8v-5.2h3.6v5.2h4.8v-8.6H21L12 3.2z" fill="#E88B44" stroke="#4D3D2E" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="level-title-wrap">
+          <h1 id="level-title" class="level-title">第 1 关</h1>
+          <span id="level-progress-text" class="level-sub">已完成 0 / 4 个成语</span>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button id="btn-diff" class="diff-pill" aria-label="切换难度">
+          <span id="diff-label">标准</span>
+          <span class="diff-arrow">▾</span>
+        </button>
+        <button id="btn-settings" class="mini-round-btn" aria-label="打开设置菜单" title="设置">
+          <span aria-hidden="true">⚙️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 纵横成语棋盘区（更大视窗占比） -->
+    <main class="board-section">
+      <div id="board-frame" class="board-frame">
+        <!-- 水墨远山背景 -->
+        <svg class="mountain-bg" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 180 L0 120 Q45 45 95 115 Q130 160 175 135 Q235 95 290 132 Q340 160 370 112 Q388 85 400 115 L400 180 Z" fill="rgba(96, 122, 134, 0.16)"/>
+          <path d="M0 180 L0 148 Q65 98 135 145 Q210 175 280 128 Q340 88 400 142 L400 180 Z" fill="rgba(85, 112, 124, 0.14)"/>
+        </svg>
+
+        <!-- 实时提示条 -->
+        <div id="board-toast" class="board-toast" role="status" aria-live="polite"></div>
+
+        <!-- 纵横网格容器 -->
+        <div id="grid-container" class="grid-container" role="grid" aria-label="成语填字棋盘"></div>
+      </div>
+    </main>
+
+    <!-- 辅助功能栏（未过关时显示三大按钮；全部完成后自动变为“下一关”大按钮） -->
+    <section class="tools-bar" aria-label="游戏辅助功能">
+      <button id="btn-restart" class="tool-round-btn">
+        <span class="tool-icon">↺</span>
+        <span class="tool-label">重玩</span>
+      </button>
+
+      <button id="btn-explain" class="tool-round-btn">
+        <span class="tool-icon">📖</span>
+        <span class="tool-label">释义</span>
+      </button>
+
+      <button id="btn-help" class="tool-round-btn tool-help">
+        <span class="tool-icon">💡</span>
+        <span id="help-label" class="tool-label">帮助</span>
+      </button>
+
+      <button id="btn-inline-next" class="btn-next-level btn-inline-next hidden">
+        🏆 过关大吉！下一关 ➜
+      </button>
+    </section>
+
+    <!-- 底部待选字区 -->
+    <section class="candidates-section" aria-label="待选字区">
+      <div id="candidates-grid" class="candidates-grid"></div>
+    </section>
+  </div>
+
+  <!-- 弹窗：释义 / 线索 -->
+  <div id="modal-explain" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="explain-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="explain-modal-title">成语释义</h2>
+        <button class="modal-close" data-close="modal-explain" aria-label="关闭">✕</button>
+      </div>
+      <div id="explain-list" class="modal-body explain-list"></div>
+      <div class="modal-footer">
+        <button class="btn-primary-large" data-close="modal-explain">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：选关与设置 -->
+  <div id="modal-menu" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="menu-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="menu-modal-title">成语接龙</h2>
+        <button class="modal-close" data-close="modal-menu" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="stats-banner">
+          <div class="stat-item">
+            <div id="stat-cleared" class="stat-num">0</div>
+            <div class="stat-label">已通关卡</div>
+          </div>
+          <div class="stat-item">
+            <div id="stat-idioms" class="stat-num">0</div>
+            <div class="stat-label">已解成语</div>
+          </div>
+          <div class="stat-item">
+            <div id="stat-pool" class="stat-num">7208</div>
+            <div class="stat-label">成语库总数</div>
+          </div>
+        </div>
+
+        <h3 class="section-heading">选择难度</h3>
+        <div id="difficulty-cards" class="difficulty-cards">
+          <button class="diff-card" data-diff="easy">
+            <div class="diff-card-title">🌿 休闲模式</div>
+            <div class="diff-card-desc">高频常见成语 · 空格较少 · 轻松护眼</div>
+          </button>
+          <button class="diff-card" data-diff="medium">
+            <div class="diff-card-title">⚔️ 标准模式 <span class="diff-badge">默认推荐</span></div>
+            <div class="diff-card-desc">4000+常用成语 · 难度适中 · 无限闯关</div>
+          </button>
+          <button class="diff-card" data-diff="hard">
+            <div class="diff-card-title">🔥 挑战模式</div>
+            <div class="diff-card-desc">7200+全量词库 · 空格更多 · 烧脑进阶</div>
+          </button>
+        </div>
+
+        <!-- 默认收起的小型高级设置入口（其余设置全部收纳于此） -->
+        <div class="advanced-section">
+          <button id="btn-adv-toggle" class="adv-toggle-link" aria-expanded="false">
+            ⚙ 高级设置 <span id="adv-arrow">▸</span>
+          </button>
+          <div id="adv-panel" class="adv-panel hidden">
+            <div class="adv-row">
+              <div class="adv-label">快速选关（动态无限关卡）</div>
+              <div class="level-jump-row">
+                <button id="btn-prev-level" class="btn-secondary">上一关</button>
+                <div class="jump-input-group">
+                  <span>第</span>
+                  <input id="input-jump-level" type="number" min="1" inputmode="numeric" value="1" aria-label="输入关卡号" />
+                  <span>关</span>
+                </div>
+                <button id="btn-go-level" class="btn-primary-sm">前往</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">🔊 按键与过关音效</span>
+              <button id="btn-sound-toggle" class="toggle-btn" aria-pressed="true">已开启</button>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">🎵 舒缓背景音乐</span>
+              <button id="btn-bgm-toggle" class="toggle-btn" aria-pressed="true">已开启</button>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">🔍 超大字体模式</span>
+              <button id="btn-font-toggle" class="toggle-btn" aria-pressed="false">关闭</button>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">📲 添加到手机桌面</span>
+              <button id="btn-install-pwa" class="btn-primary-sm">立即添加</button>
+            </div>
+
+            <div class="adv-row">
+              <div class="adv-label">多余干扰字数量（默认 0）</div>
+              <div class="adv-seg" id="seg-distractors">
+                <button type="button" class="seg-btn" data-val="0">0个</button>
+                <button type="button" class="seg-btn" data-val="1">1个</button>
+                <button type="button" class="seg-btn" data-val="2">2个</button>
+                <button type="button" class="seg-btn" data-val="3">3个</button>
+                <button type="button" class="seg-btn" data-val="4">4个</button>
+              </div>
+            </div>
+
+            <div class="adv-row">
+              <div class="adv-label">飞字动画速度（预设）</div>
+              <div class="adv-seg" id="seg-fly-speed">
+                <button type="button" class="seg-btn" data-val="0">关闭</button>
+                <button type="button" class="seg-btn" data-val="250">快</button>
+                <button type="button" class="seg-btn" data-val="500">中</button>
+                <button type="button" class="seg-btn" data-val="900">慢</button>
+                <button type="button" class="seg-btn" data-val="1400">超慢</button>
+              </div>
+              <div class="adv-custom-row">
+                <label for="input-fly-ms">自定义耗时：</label>
+                <input id="input-fly-ms" type="number" min="0" max="5000" step="50" inputmode="numeric" value="500" />
+                <span>毫秒</span>
+              </div>
+            </div>
+
+            <div class="adv-row">
+              <div class="adv-label">帮助每次填字数</div>
+              <div class="adv-seg" id="seg-help-count">
+                <button type="button" class="seg-btn" data-val="1">填 1 字</button>
+                <button type="button" class="seg-btn" data-val="2">填 2 字</button>
+              </div>
+            </div>
+
+            <div class="adv-row">
+              <div class="adv-label">帮助冷却时间</div>
+              <div class="adv-seg" id="seg-help-cd">
+                <button type="button" class="seg-btn" data-val="0">无冷却</button>
+                <button type="button" class="seg-btn" data-val="10">10秒</button>
+                <button type="button" class="seg-btn" data-val="30">30秒</button>
+                <button type="button" class="seg-btn" data-val="60">60秒</button>
+              </div>
+            </div>
+
+            <div class="adv-row">
+              <div class="adv-label">无限关卡题库种子</div>
+              <div class="adv-custom-row">
+                <input id="input-world-seed" type="number" min="1" max="99999999" inputmode="numeric" value="202601" />
+                <button type="button" id="btn-apply-seed" class="seg-btn">应用</button>
+                <button type="button" id="btn-rand-seed" class="seg-btn">换一批</button>
+              </div>
+            </div>
+
+            <div class="sync-box">
+              <div class="sync-header">
+                <span>☁️ 云端备份码：<strong id="cloud-player-code">------</strong></span>
+                <span id="cloud-sync-status" class="sync-status">已同步</span>
+              </div>
+              <div class="sync-restore-row">
+                <input id="input-restore-code" type="text" maxlength="12" placeholder="换手机可输入备份码恢复" aria-label="输入备份码恢复进度" />
+                <button id="btn-restore-code" class="btn-secondary-sm">恢复</button>
+              </div>
+            </div>
+
+            <div class="adv-row">
+              <div class="adv-label">后端服务器地址（优先连接并自动热更新资源）</div>
+              <div class="sync-restore-row">
+                <input id="input-server-url" type="url" placeholder="http://your-server-ip:8088" aria-label="后端服务器地址" />
+                <button type="button" id="btn-save-server" class="btn-secondary-sm">保存</button>
+              </div>
+              <div class="adv-seg">
+                <button type="button" id="btn-check-update" class="seg-btn">🔄 检查资源更新</button>
+                <button type="button" id="btn-export-telemetry" class="seg-btn">📊 导出遥测数据</button>
+              </div>
+              <div id="telemetry-status-text" class="adv-cert-tip">本地遥测缓存：0 条（待上传 0 条）</div>
+            </div>
+
+            <div class="adv-row">
+              <div class="adv-label">局域网 HTTPS 根证书 / 安卓安装包</div>
+              <div class="adv-seg">
+                <button type="button" id="btn-download-cert" class="seg-btn">📥 下载证书</button>
+                <button type="button" id="btn-download-apk" class="seg-btn">🤖 下载 APK</button>
+                <button type="button" id="btn-open-https" class="seg-btn">🔒 HTTPS</button>
+              </div>
+              <div class="adv-cert-tip">
+                <strong>提示：</strong>安卓手机推荐直接下载安装 APK（免证书、自动热更新）；iPhone 可下载根证书并在「设置 → 通用 → 关于本机 → 证书信任设置」信任后使用 HTTPS。
+              </div>
+            </div>
+
+            <div class="help-box">
+              <strong>玩法说明：</strong>点击下方大字飞入选中框。成语填满4字后，<strong>全对变绿</strong>，有误则<strong>错字变红</strong>且光标不动，错字会保留在下方可直接点选对调。遇到难题可点“帮助”自动填字！
+            </div>
+          </div>
+        </div>
+
+        <div id="app-version-footer" class="version-footer">版本 v1.2.0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：添加到桌面指引（iOS / 浏览器手动安装） -->
+  <div id="modal-install-guide" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="install-modal-title">添加到手机桌面</h2>
+        <button class="modal-close" data-close="modal-install-guide" aria-label="关闭">✕</button>
+      </div>
+      <div id="install-guide-body" class="modal-body install-steps"></div>
+      <div class="modal-footer">
+        <button class="btn-primary-large" data-close="modal-install-guide">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：过关庆祝 -->
+  <div id="modal-win" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="win-modal-title">
+    <div class="modal-card win-card">
+      <div class="win-banner">
+        <div class="win-emoji">🏆</div>
+        <h2 id="win-modal-title">第 1 关 过关大吉！</h2>
+        <p id="win-subtitle" class="win-subtitle">太棒了，成功攻下一城！</p>
+      </div>
+      <div id="win-idiom-list" class="modal-body explain-list"></div>
+      <div class="modal-footer win-footer">
+        <button id="btn-next-level" class="btn-next-level">继续下一关 ➜</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="idioms-data.js"></script>
+  <script src="generator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
