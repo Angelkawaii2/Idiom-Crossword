@@ -8,7 +8,7 @@
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
   const APP_VERSION = '1.0.0';
-  const APP_BUILD = '20261214-4';
+  const APP_BUILD = '20261214-5';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
@@ -854,6 +854,30 @@
       if (totalH <= maxCandH) break;
       size -= 2;
       if (size <= 52) gap = 6;
+    }
+
+    // 避免单独起一行只剩 1 个字的孤行：在保证可读下限的前提下，优先微缩 1 档塞进上一行以节约高度；
+    // 若塞不下则自动均衡每行字数，避免 6+1 这种稀疏孤行。
+    let perRow = Math.max(1, Math.floor((availW + gap) / (size + gap)));
+    let rows = Math.ceil(count / perRow);
+    let lastRowCount = count % perRow || perRow;
+    els.candidatesGrid.style.maxWidth = '';
+
+    if (count >= 4 && rows > 1 && lastRowCount === 1) {
+      const targetPerRow = Math.ceil(count / (rows - 1));
+      const tightGap = targetPerRow >= 6 ? 6 : 7;
+      const fitSize = Math.floor((availW - (targetPerRow - 1) * tightGap) / targetPerRow);
+      const minReadable = Math.max(46, Math.round(size * 0.82));
+      if (fitSize >= minReadable) {
+        size = fitSize;
+        gap = tightGap;
+      } else {
+        // 字太小则不硬挤，改为均衡换行（如 7 字排成 4+3 而不是 6+1）
+        const balancedCols = Math.ceil(count / rows);
+        const balancedW = balancedCols * size + (balancedCols - 1) * gap + 6;
+        els.candidatesGrid.style.maxWidth = balancedW + 'px';
+        els.candidatesGrid.style.margin = '0 auto';
+      }
     }
 
     const font = Math.max(24, Math.round(size * 0.58));
