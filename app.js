@@ -7,8 +7,8 @@
   const PENDING_TELEMETRY_KEY = 'cy_pending_telemetry_v1';
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
-  const APP_VERSION = '1.0.0';
-  const APP_BUILD = '20261215-2';
+  const APP_VERSION = '1.1.0';
+  const APP_BUILD = '20261215';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
@@ -862,9 +862,10 @@
   }
 
   // 动态适配待选字区 + 棋盘区：
-  // 1. 兼容 Android 10 WebView（不依赖 dvh），确保整页绝不超出视窗且待选字不滚动
-  // 2. 候选区字块与字号自动锚定棋盘字号并略大一点（约 1.08x，确保易点击可选中），同时支持 75%-135% 无级微调
-  function layoutCandidates(refCellSize) {
+  // 1. 兼容 Android 10 WebView（不依赖 dvh），确保整页绝不超出视窗且待选字永不滚动
+  // 2. 先估算棋盘按宽度实际所需高度（如 4x8 横向宽棋盘实际只需 ~200px 高），将多余的纵向空间充分让给底部候选区，
+  //    使候选区字块尽可能大、易点中，不再被棋盘空白白白占掉
+  function layoutCandidates(naturalBoardH) {
     if (!puzzle || !els.candidatesGrid) return;
     const count = puzzle.candidates.length;
     if (count === 0) return;
@@ -872,57 +873,71 @@
     const shell = document.querySelector('.app-shell');
     const topBar = document.querySelector('.top-bar');
     const toolsBar = document.querySelector('.tools-bar');
+    const candSection = els.candidatesGrid.parentElement;
     const shellH = (shell && shell.clientHeight > 200) ? shell.clientHeight : window.innerHeight;
-    const availW = (els.candidatesGrid.clientWidth || (window.innerWidth - 24)) - 4;
-    const usedChromeH = (topBar ? topBar.offsetHeight : 54) + (toolsBar ? toolsBar.offsetHeight : 56) + 26;
+    // 必须测量父容器 .candidates-section 的完整可用宽度，避免被上一关锁定后的 candidatesGrid.style.width 越测越窄！
+    const availW = ((candSection && candSection.clientWidth > 100) ? candSection.clientWidth : (Math.min(window.innerWidth, 500) - 20)) - 4;
+    const usedChromeH = (topBar ? topBar.offsetHeight : 54) + (toolsBar ? toolsBar.offsetHeight : 56) + 22;
 
     const scale = Math.max(75, Math.min(135, Number(saveData.candScale) || 100)) / 100;
-    const minBoardH = Math.max(185, Math.min(shellH * 0.46, puzzle.rows * 48 + 22));
-    const maxCandH = Math.max(88, shellH - usedChromeH - minBoardH);
+    // 棋盘只保留刚好放下格子的紧致高度，把剩余全部高度尽可能让给底部候选区
+    const boardNeededH = (typeof naturalBoardH === 'number' && naturalBoardH > 0)
+      ? Math.max(145, Math.min(shellH * 0.50, naturalBoardH))
+      : Math.max(170, Math.min(shellH * 0.45, puzzle.rows * 46 + 20));
+    const maxCandH = Math.max(100, shellH - usedChromeH - boardNeededH);
 
-    // 以棋盘格尺寸为基准略放大约 8%，兼顾字号接近与触控可选中性
-    const anchor = (typeof refCellSize === 'number' && refCellSize > 0)
-      ? Math.max(50, Math.min(64, Math.round(refCellSize * 1.08)))
-      : (saveData.largeFont ? 64 : 58);
+    // 根据剩余空间尽可能放大候选字块（默认上限 78px，超大字 86px，乘以用户无级滑块比例）
+    const baseMax = saveData.largeFont ? 86 : 78;
+    const maxTile = Math.max(48, Math.min(94, Math.round(baseMax * scale)));
 
-    let size = Math.round(anchor * (saveData.largeFont ? 1.08 : 1.0) * scale);
-    size = Math.max(44, Math.min(78, size));
-    let gap = size >= 58 ? 8 : 6;
+    // 枚举列数 cols ∈ [2..7]，严禁出现“最后一行只多出 1 个字”的突兀孤行（count % cols === 1），
+    // 在满足视窗高度的前提下，优先选单格更大、且尽量排成整齐矩形（count % cols === 0）或末行饱满的列数。
+    let best = null;
+    const minCols = count <= 3 ? count : 3;
+    const maxCols = Math.min(count, 7);
 
-    while (size > 44) {
-      const perRow = Math.max(1, Math.floor((availW + gap) / (size + gap)));
-      const rows = Math.ceil(count / perRow);
-      const totalH = rows * size + (rows - 1) * gap + 10;
-      if (totalH <= maxCandH) break;
-      size -= 2;
-      if (size <= 52) gap = 6;
-    }
+    for (let cols = minCols; cols <= maxCols; cols++) {
+      const rows = Math.ceil(count / cols);
+      const lastRow = count % cols || cols;
+      const isOrphan = rows > 1 && lastRow === 1;
 
-    // 避免单独起一行只剩 1 个字的孤行：在保证可读下限的前提下，优先微缩 1 档塞进上一行以节约高度；
-    // 若塞不下则自动均衡每行字数，避免 6+1 这种稀疏孤行。
-    let perRow = Math.max(1, Math.floor((availW + gap) / (size + gap)));
-    let rows = Math.ceil(count / perRow);
-    let lastRowCount = count % perRow || perRow;
-    els.candidatesGrid.style.maxWidth = '';
+      const gap = cols >= 6 ? 6 : 8;
+      const widthFit = Math.floor((availW - (cols - 1) * gap) / cols);
+      const heightFit = Math.floor((maxCandH - 12 - (rows - 1) * gap) / rows);
+      const size = Math.min(maxTile, widthFit, heightFit);
+      if (size < 40) continue;
 
-    if (count >= 4 && rows > 1 && lastRowCount === 1) {
-      const targetPerRow = Math.ceil(count / (rows - 1));
-      const tightGap = targetPerRow >= 6 ? 6 : 7;
-      const fitSize = Math.floor((availW - (targetPerRow - 1) * tightGap) / targetPerRow);
-      const minReadable = Math.max(46, Math.round(size * 0.82));
-      if (fitSize >= minReadable) {
-        size = fitSize;
-        gap = tightGap;
-      } else {
-        // 字太小则不硬挤，改为均衡换行（如 7 字排成 4+3 而不是 6+1）
-        const balancedCols = Math.ceil(count / rows);
-        const balancedW = balancedCols * size + (balancedCols - 1) * gap + 6;
-        els.candidatesGrid.style.maxWidth = balancedW + 'px';
-        els.candidatesGrid.style.margin = '0 auto';
+      const isRect = lastRow === cols;
+      // 孤行重罚 -500；整齐矩形加分 +14；末行越饱满越好；在此基础上尽量让字块大
+      const score =
+        size * 2.2 +
+        (isOrphan ? -500 : 0) +
+        (isRect ? 14 : 0) +
+        (lastRow / cols) * 8 -
+        (rows > 4 ? (rows - 4) * 18 : 0);
+
+      if (!best || score > best.score) {
+        best = { cols, rows, size, gap, score };
       }
     }
 
-    const font = Math.max(24, Math.round(size * 0.58));
+    // 极端窄屏兜底
+    if (!best) {
+      const cols = Math.min(count, 5);
+      const gap = 6;
+      const size = Math.max(38, Math.floor((availW - (cols - 1) * gap) / cols));
+      best = { cols, rows: Math.ceil(count / cols), size, gap };
+    }
+
+    const { cols, size, gap } = best;
+    const exactWidth = cols * size + (cols - 1) * gap;
+    const font = Math.max(24, Math.round(size * 0.60));
+
+    els.candidatesGrid.style.boxSizing = 'content-box';
+    els.candidatesGrid.style.width = exactWidth + 'px';
+    els.candidatesGrid.style.maxWidth = '100%';
+    els.candidatesGrid.style.margin = '0 auto';
+    els.candidatesGrid.style.padding = '2px 0 4px 0';
     els.candidatesGrid.style.setProperty('--cand-size', size + 'px');
     els.candidatesGrid.style.setProperty('--cand-font', font + 'px');
     els.candidatesGrid.style.setProperty('--cand-gap', gap + 'px');
@@ -930,7 +945,14 @@
 
   function layoutGrid() {
     if (!puzzle) return;
-    layoutCandidates(null);
+
+    // 先按可用宽度估算棋盘的自然高度（仅保留 20px 紧致内边距），把多余纵向空间第一时间让给底部候选区
+    const estBoardW = Math.max(240, (els.boardFrame.clientWidth || Math.min(window.innerWidth, 500) - 20) - 14);
+    const estGap = Math.max(puzzle.rows, puzzle.cols) >= 7 ? 3 : 5;
+    const widthLimitedCell = Math.max(36, Math.min(76, Math.floor((estBoardW - estGap * (puzzle.cols - 1)) / puzzle.cols)));
+    const naturalBoardH = puzzle.rows * widthLimitedCell + (puzzle.rows - 1) * estGap + 20;
+
+    layoutCandidates(naturalBoardH);
 
     const measureAndApply = () => {
       const topBar = document.querySelector('.top-bar');
@@ -944,24 +966,21 @@
       if (frameH <= 40) {
         const used = (topBar ? topBar.offsetHeight : 54) +
           (toolsBar ? toolsBar.offsetHeight : 56) +
-          (candSec ? candSec.offsetHeight : 140) + 32;
-        frameH = Math.max(185, window.innerHeight - used);
+          (candSec ? candSec.offsetHeight : 180) + 32;
+        frameH = Math.max(150, window.innerHeight - used);
       }
 
       const gap = Math.max(puzzle.rows, puzzle.cols) >= 7 ? 3 : 5;
       const maxCellW = (frameW - gap * (puzzle.cols - 1)) / puzzle.cols;
       const maxCellH = (frameH - gap * (puzzle.rows - 1)) / puzzle.rows;
-      const size = Math.max(36, Math.min(72, Math.floor(Math.min(maxCellW, maxCellH))));
-      const cellFont = Math.max(22, Math.round(size * 0.60));
+      const size = Math.max(36, Math.min(76, Math.floor(Math.min(maxCellW, maxCellH))));
+      const cellFont = Math.max(22, Math.round(size * 0.62));
 
       els.gridContainer.style.setProperty('--cell-size', size + 'px');
       els.gridContainer.style.setProperty('--cell-font', cellFont + 'px');
       els.gridContainer.style.setProperty('--cell-gap', gap + 'px');
       els.gridContainer.style.gridTemplateColumns = `repeat(${puzzle.cols}, ${size}px)`;
       els.gridContainer.style.gridTemplateRows = `repeat(${puzzle.rows}, ${size}px)`;
-
-      // 根据最终棋盘格尺寸联动微调候选区，使候选区与棋盘字号接近且略大易点
-      layoutCandidates(size);
     };
 
     measureAndApply();

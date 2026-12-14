@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private static final String DEFAULT_SERVER_URL = "";
     private static final String VIRTUAL_HOST = "chengyu.app";
     private static final String VIRTUAL_INDEX = "http://" + VIRTUAL_HOST + "/index.html";
-    private static final String NATIVE_VERSION = "APK 1.0.0";
+    private static final String NATIVE_VERSION = "APK 1.1.0";
 
     private WebView webView;
     private SharedPreferences prefs;
