@@ -1,5 +1,5 @@
 // 成语打江山 PWA Service Worker（自动检测更新 + 离线缓存）
-const CACHE_NAME = 'chengyu-pwa-v11';
+const CACHE_NAME = 'chengyu-pwa-v12';
 const APP_SHELL = [
   './',
   './index.html',
