@@ -8,7 +8,7 @@
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
   const APP_VERSION = '1.0.0';
-  const APP_BUILD = '20261214';
+  const APP_BUILD = '20261214-2';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
@@ -818,8 +818,8 @@
 
   // 动态适配待选字区 + 棋盘区：
   // 1. 兼容 Android 10 WebView（不依赖 dvh），确保整页绝不超出视窗且待选字不滚动
-  // 2. 保证棋盘填空字体的可读性，不让填空字体明显小于候选区字体
-  function layoutCandidates(maxCandFontHint) {
+  // 2. 适当让出棋盘高度，确保底部候选区字块和字体足够大、触控轻松清晰
+  function layoutCandidates() {
     if (!puzzle || !els.candidatesGrid) return;
     const count = puzzle.candidates.length;
     if (count === 0) return;
@@ -829,29 +829,26 @@
     const toolsBar = document.querySelector('.tools-bar');
     const shellH = (shell && shell.clientHeight > 200) ? shell.clientHeight : window.innerHeight;
     const availW = (els.candidatesGrid.clientWidth || (window.innerWidth - 24)) - 4;
-    const usedChromeH = (topBar ? topBar.offsetHeight : 54) + (toolsBar ? toolsBar.offsetHeight : 56) + 30;
+    const usedChromeH = (topBar ? topBar.offsetHeight : 54) + (toolsBar ? toolsBar.offsetHeight : 56) + 26;
 
-    // 棋盘优先保证充足高度，确保填空格子字体够大
-    const minBoardH = Math.max(200, Math.min(shellH * 0.50, puzzle.rows * 52 + 24));
-    const maxCandH = Math.max(72, shellH - usedChromeH - minBoardH);
+    // 适当缩小棋盘保底高度，优先保证底部候选区大字块与大字体
+    const minBoardH = Math.max(175, Math.min(shellH * 0.40, puzzle.rows * 44 + 20));
+    const maxCandH = Math.max(96, shellH - usedChromeH - minBoardH);
 
-    let size = saveData.largeFont ? 64 : 56;
-    let gap = 7;
+    let size = saveData.largeFont ? 76 : 68;
+    let gap = 8;
 
-    while (size > 40) {
+    while (size > 46) {
       const perRow = Math.max(1, Math.floor((availW + gap) / (size + gap)));
       const rows = Math.ceil(count / perRow);
-      const totalH = rows * size + (rows - 1) * gap + 8;
+      const totalH = rows * size + (rows - 1) * gap + 10;
       if (totalH <= maxCandH) break;
       size -= 2;
-      if (size <= 46) gap = 6;
+      if (size <= 54) gap = 6;
     }
 
-    let font = Math.round(size * 0.56);
-    if (typeof maxCandFontHint === 'number' && maxCandFontHint > 0) {
-      // 确保候选区字体不会远大于棋盘填空字体，视觉比例协调
-      font = Math.min(font, Math.max(22, maxCandFontHint));
-    }
+    const fontRatio = saveData.largeFont ? 0.64 : 0.62;
+    const font = Math.max(28, Math.round(size * fontRatio));
     els.candidatesGrid.style.setProperty('--cand-size', size + 'px');
     els.candidatesGrid.style.setProperty('--cand-font', font + 'px');
     els.candidatesGrid.style.setProperty('--cand-gap', gap + 'px');
@@ -859,7 +856,7 @@
 
   function layoutGrid() {
     if (!puzzle) return;
-    layoutCandidates(null);
+    layoutCandidates();
 
     const measureAndApply = () => {
       const topBar = document.querySelector('.top-bar');
@@ -874,25 +871,21 @@
       if (frameH <= 40) {
         const used = (topBar ? topBar.offsetHeight : 54) +
           (toolsBar ? toolsBar.offsetHeight : 56) +
-          (candSec ? candSec.offsetHeight : 120) + 36;
-        frameH = Math.max(200, window.innerHeight - used);
+          (candSec ? candSec.offsetHeight : 150) + 32;
+        frameH = Math.max(175, window.innerHeight - used);
       }
 
       const gap = Math.max(puzzle.rows, puzzle.cols) >= 7 ? 3 : 5;
       const maxCellW = (frameW - gap * (puzzle.cols - 1)) / puzzle.cols;
       const maxCellH = (frameH - gap * (puzzle.rows - 1)) / puzzle.rows;
-      const size = Math.max(36, Math.min(96, Math.floor(Math.min(maxCellW, maxCellH))));
-      // 放大棋盘内汉字占比至 0.64，保证填空区字号饱满清晰，不小于候选区
-      const cellFont = Math.max(24, Math.round(size * 0.64));
+      const size = Math.max(34, Math.min(86, Math.floor(Math.min(maxCellW, maxCellH))));
+      const cellFont = Math.max(22, Math.round(size * 0.64));
 
       els.gridContainer.style.setProperty('--cell-size', size + 'px');
       els.gridContainer.style.setProperty('--cell-font', cellFont + 'px');
       els.gridContainer.style.setProperty('--cell-gap', gap + 'px');
       els.gridContainer.style.gridTemplateColumns = `repeat(${puzzle.cols}, ${size}px)`;
       els.gridContainer.style.gridTemplateRows = `repeat(${puzzle.rows}, ${size}px)`;
-
-      // 反向校准候选区字号上限，确保填空部分字体绝不会过小于候选区字体
-      layoutCandidates(Math.round(cellFont * 1.12));
     };
 
     measureAndApply();
