@@ -8,7 +8,7 @@
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
   const APP_VERSION = '1.0.0';
-  const APP_BUILD = '20261215-1';
+  const APP_BUILD = '20261215-2';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
@@ -1093,7 +1093,8 @@
     }
 
     activeKey = key;
-    activeIdiomId = pickPreferredIdiomForCell(key, activeIdiomId);
+    // 用户主动点击格子时，不盲目沿用旧的 activeIdiomId，而是重新按当前格最自然的词组打分（如点【】行【】素应选中“我行我素”）
+    activeIdiomId = pickPreferredIdiomForCell(key, null);
     renderBoard();
   }
 
@@ -1330,13 +1331,15 @@
       const prevFilled = idx > 0 && cellState[im.cellKeys[idx - 1]].char !== null;
       const nextSt = idx < 3 ? cellState[im.cellKeys[idx + 1]] : null;
       const nextIsBlank = !!(nextSt && !nextSt.fixed && !nextSt.locked && nextSt.char === null);
+      const startsAtZero = idx === 0;
 
       const score =
         (hasForwardBlank ? 200 : 0) +
         (prevFilled ? 100 : 0) +
         (fullPrefixFilled ? 60 : 0) +
-        (nextIsBlank ? 40 : 0) -
-        blanks * 6;
+        (nextIsBlank ? 40 : 0) +
+        (startsAtZero ? 30 : 0) -
+        blanks * 15;
 
       if (score > bestScore) {
         bestScore = score;
