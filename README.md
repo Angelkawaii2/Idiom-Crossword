@@ -2,6 +2,12 @@
 
 一款专为移动端和老年用户设计的**护眼、高对比度、大字体**纵横成语填字游戏，内置 **7,208 条高频成语库**（含拼音与释义），支持离线游玩、PWA 安装、Docker 自托管（含免登录云端存档与游玩遥测）以及 Android 10+ 轻量级 WebView 热更新 APK。
 
+## 界面预览
+
+| 护眼主界面 | 判对变绿 / 错字可调 | 过关一键下一关 | 极简设置菜单 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01-main.png" width="200" alt="主界面" /> | <img src="docs/screenshots/02-gameplay-green-red.png" width="200" alt="判对与错字对调" /> | <img src="docs/screenshots/03-level-clear.png" width="200" alt="过关界面" /> | <img src="docs/screenshots/04-settings.png" width="200" alt="设置菜单" /> |
+
 ## 主要特性
 - **适老化护眼界面**：青灰水墨棋盘 + 米黄固定字 + 高对比橙/黄光标框 + 底部不滚动全视窗待选字区 + 超大字体模式。
 - **人性化判对与光标**：
