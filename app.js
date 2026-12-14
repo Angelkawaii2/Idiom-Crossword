@@ -8,7 +8,7 @@
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
   const APP_VERSION = '1.0.0';
-  const APP_BUILD = '20261214-6';
+  const APP_BUILD = '20261215-1';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
@@ -152,9 +152,49 @@
     archiveTelemetry.push(ev);
     saveTelemetryStorage();
 
-    if (pendingTelemetry.length >= 6) {
+    if (pendingTelemetry.length >= 10) {
       flushEvents(false);
     }
+  }
+
+  // 全界面点击遥测：无论点击位置是否触发响应，均记录坐标与目标元素，便于后续热力图与误触分析
+  function bindGlobalTapTelemetry() {
+    document.addEventListener('pointerdown', e => {
+      const target = e.target;
+      const el = target && target.nodeType === 1 ? target : (target && target.parentElement);
+      const ctrl = el ? el.closest('button, input, a, .grid-cell, .cand-tile, .diff-card, .modal-card, .board-frame, .top-bar, .tools-bar, .candidates-section') : null;
+      const ref = ctrl || el;
+      const vw = window.innerWidth || 1;
+      const vh = window.innerHeight || 1;
+      const x = Math.round(e.clientX || 0);
+      const y = Math.round(e.clientY || 0);
+
+      let interactive = false;
+      if (ref) {
+        const tag = ref.tagName;
+        if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'A') {
+          interactive = !ref.disabled && !ref.classList.contains('cand-used') && !ref.classList.contains('cell-void') && !ref.classList.contains('cell-fixed');
+        }
+      }
+
+      trackEvent('ui_tap', {
+        x,
+        y,
+        rx: Number((x / vw).toFixed(3)),
+        ry: Number((y / vh).toFixed(3)),
+        vw,
+        vh,
+        tag: ref ? ref.tagName : '',
+        id: ref && ref.id ? ref.id : '',
+        cls: ref && typeof ref.className === 'string' ? ref.className.trim().slice(0, 60) : '',
+        cellKey: ref && ref.dataset && ref.dataset.key ? ref.dataset.key : '',
+        candId: ref && ref.dataset && ref.dataset.candId ? ref.dataset.candId : '',
+        text: ref && ref.textContent ? ref.textContent.trim().replace(/\s+/g, ' ').slice(0, 16) : '',
+        interactive,
+        level: puzzle ? puzzle.level : 0,
+        difficulty: saveData.difficulty
+      });
+    }, { capture: true, passive: true });
   }
 
   function flushEvents(useBeacon) {
@@ -1018,10 +1058,29 @@
   }
 
   // ==================== 核心填字与对调逻辑 ====================
+  function openIdiomDetailForCell(key) {
+    const cell = puzzle && puzzle.cellMap[key];
+    if (!cell || !cell.idiomIds.length) return;
+    const solvedIds = cell.idiomIds.filter(id => solvedIdiomIds.has(id));
+    if (solvedIds.length === 0) return;
+
+    sfxTap();
+    renderExplainItems(els.explainList, true, solvedIds);
+    openModal(els.modalExplain);
+  }
+
   function onBoardCellClick(key) {
     if (isAnimating) return;
     const st = cellState[key];
-    if (!st || st.fixed || st.locked) return;
+    if (!st) return;
+
+    // 点击已完成的绿色成语格子（尤其是通关后进入下一关之前），弹出该成语的拼音与详细解析
+    if (st.locked) {
+      openIdiomDetailForCell(key);
+      return;
+    }
+
+    if (st.fixed) return;
 
     sfxTap();
     if (activeKey === key && st.char !== null) {
@@ -1519,21 +1578,38 @@
     }, 260);
   }
 
+  function openWinSummaryModal() {
+    els.winTitle.textContent = `第 ${puzzle.level} 关 过关大吉！`;
+    const praises = [
+      '妙笔生花，又攻下一座城池！',
+      '才高八斗，成语信手拈来！',
+      '势如破竹，继续闯下一关吧！',
+      '博学多才，轻松拿下本关！'
+    ];
+    els.winSubtitle.textContent = praises[puzzle.level % praises.length];
+    renderExplainItems(els.winIdiomList, true);
+    openModal(els.modalWin);
+  }
+
   // ==================== 释义与菜单弹窗 ====================
-  function renderExplainItems(container, forceReveal) {
+  function renderExplainItems(container, forceReveal, onlyIdiomIds) {
     container.innerHTML = '';
     const activeCell = activeKey ? puzzle.cellMap[activeKey] : null;
     const activeIdiomIds = new Set(activeCell ? activeCell.idiomIds : []);
+    const filterSet = Array.isArray(onlyIdiomIds) && onlyIdiomIds.length > 0 ? new Set(onlyIdiomIds) : null;
 
-    const list = puzzle.idioms.slice().sort((a, b) => {
-      if (forceReveal) return a.id - b.id;
-      const aCur = activeIdiomIds.has(a.id) ? 0 : 1;
-      const bCur = activeIdiomIds.has(b.id) ? 0 : 1;
-      if (aCur !== bCur) return aCur - bCur;
-      const aDone = solvedIdiomIds.has(a.id) ? 1 : 0;
-      const bDone = solvedIdiomIds.has(b.id) ? 1 : 0;
-      return aDone - bDone;
-    });
+    const list = puzzle.idioms
+      .filter(im => !filterSet || filterSet.has(im.id))
+      .slice()
+      .sort((a, b) => {
+        if (forceReveal) return a.id - b.id;
+        const aCur = activeIdiomIds.has(a.id) ? 0 : 1;
+        const bCur = activeIdiomIds.has(b.id) ? 0 : 1;
+        if (aCur !== bCur) return aCur - bCur;
+        const aDone = solvedIdiomIds.has(a.id) ? 1 : 0;
+        const bDone = solvedIdiomIds.has(b.id) ? 1 : 0;
+        return aDone - bDone;
+      });
 
     for (const im of list) {
       const done = forceReveal || solvedIdiomIds.has(im.id);
@@ -1714,10 +1790,11 @@
       startLevel(puzzle.level + 1, saveData.difficulty);
     });
 
+    // 点击底部“过关大吉！下一关”先弹出本关结算页面（展示全部成语释义），再在结算页点“进入下一关”跳转
     if (els.btnInlineNext) {
       els.btnInlineNext.addEventListener('click', () => {
         sfxTap();
-        startLevel(puzzle.level + 1, saveData.difficulty);
+        openWinSummaryModal();
       });
     }
 
@@ -1986,7 +2063,7 @@
       });
     });
 
-    [els.modalExplain, els.modalMenu, els.modalInstallGuide].forEach(modal => {
+    [els.modalExplain, els.modalMenu, els.modalInstallGuide, els.modalWin].forEach(modal => {
       if (modal) {
         modal.addEventListener('click', e => {
           if (e.target === modal) closeModal(modal);
@@ -2125,6 +2202,7 @@
 
   // ==================== 初始化 ====================
   bindEvents();
+  bindGlobalTapTelemetry();
   registerPwaServiceWorker();
   trackEvent('session_start', {
     ua: navigator.userAgent,

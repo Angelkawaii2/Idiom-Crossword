@@ -308,17 +308,18 @@
     </div>
   </div>
 
-  <!-- 弹窗：过关庆祝 -->
+  <!-- 弹窗：过关结算（展示本关全部成语释义后进入下一关） -->
   <div id="modal-win" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="win-modal-title">
     <div class="modal-card win-card">
       <div class="win-banner">
+        <button class="modal-close win-close" data-close="modal-win" aria-label="关闭">✕</button>
         <div class="win-emoji">🏆</div>
         <h2 id="win-modal-title">第 1 关 过关大吉！</h2>
         <p id="win-subtitle" class="win-subtitle">太棒了，成功攻下一城！</p>
       </div>
       <div id="win-idiom-list" class="modal-body explain-list"></div>
       <div class="modal-footer win-footer">
-        <button id="btn-next-level" class="btn-next-level">继续下一关 ➜</button>
+        <button id="btn-next-level" class="btn-next-level">进入下一关 ➜</button>
       </div>
     </div>
   </div>

@@ -298,6 +298,35 @@
     return grid;
   }
 
+  // 易混/异形字保护表：尽量保留这些成语中容易写错或与日常异形写法混淆的字作为已知字
+  const VARIANT_PROTECT_POS = {
+    '号啕大哭': [0],
+    '川流不息': [0],
+    '迫不及待': [2],
+    '再接再厉': [3],
+    '墨守成规': [0],
+    '按部就班': [1],
+    '一筹莫展': [1],
+    '破釜沉舟': [1],
+    '草菅人命': [1],
+    '沧海一粟': [3],
+    '鬼鬼祟祟': [2, 3],
+    '味同嚼蜡': [3],
+    '走投无路': [1],
+    '名副其实': [1],
+    '铤而走险': [0],
+    '融会贯通': [1],
+    '欢呼雀跃': [2],
+    '脍炙人口': [0, 1],
+    '矫揉造作': [0, 1],
+    '针砭时弊': [1],
+    '刚愎自用': [1],
+    '良莠不齐': [1],
+    '既往不咎': [3],
+    '卑躬屈膝': [1],
+    '脉脉含情': [0, 1]
+  };
+
   function selectBlanks(grid, params, rng) {
     const allCells = Array.from(grid.cells.values());
     const totalCells = allCells.length;
@@ -308,12 +337,51 @@
     );
 
     const blankKeys = new Set();
+    const protectedKeys = new Set();
     const idiomBlankCount = new Array(grid.idioms.length).fill(0);
     const idiomMaxBlanks = params.cfg.id === 'easy' ? 2 : 3;
 
-    function canBlankCell(cell) {
+    // 保护规则 A：异形/易混字尽量保留为已知字（除非该字是唯一可挖的交叉格）
+    for (const im of grid.idioms) {
+      const positions = VARIANT_PROTECT_POS[im.word];
+      if (!positions) continue;
+      const dr = im.dir === 'V' ? 1 : 0;
+      const dc = im.dir === 'H' ? 1 : 0;
+      for (const p of positions) {
+        const key = `${im.r + p * dr},${im.c + p * dc}`;
+        if (grid.cells.has(key)) protectedKeys.add(key);
+      }
+    }
+
+    // 保护规则 B：若本关内有多个成语首字相同（如“奋发图强”与“奋不顾身”），
+    // 为每个涉及的成语保护 1 个非交叉的区分字，避免玩家填入另一个真成语却被判错
+    const byFirstChar = new Map();
+    for (const im of grid.idioms) {
+      const ch0 = im.word[0];
+      if (!byFirstChar.has(ch0)) byFirstChar.set(ch0, []);
+      byFirstChar.get(ch0).push(im);
+    }
+    for (const group of byFirstChar.values()) {
+      if (group.length < 2) continue;
+      for (const im of group) {
+        const dr = im.dir === 'V' ? 1 : 0;
+        const dc = im.dir === 'H' ? 1 : 0;
+        // 优先保护尾字(3)、次字(1)、第三字(2)的非交叉格作为区分锚点
+        for (const p of [3, 1, 2]) {
+          const k = `${im.r + p * dr},${im.c + p * dc}`;
+          const cObj = grid.cells.get(k);
+          if (cObj && cObj.idiomIds.length === 1) {
+            protectedKeys.add(k);
+            break;
+          }
+        }
+      }
+    }
+
+    function canBlankCell(cell, ignoreProtected) {
+      const key = `${cell.r},${cell.c}`;
+      if (!ignoreProtected && protectedKeys.has(key)) return false;
       for (const id of cell.idiomIds) {
-        // Every idiom must keep at least 1 given char (or 2 in very easy early levels)
         if (idiomBlankCount[id] >= idiomMaxBlanks) return false;
       }
       return true;
@@ -329,11 +397,11 @@
       return true;
     }
 
-    // Step 1: Prefer blanking ~60% of intersection cells first (classic 成语打江山 feel)
+    // Step 1: Prefer blanking ~60% of intersection cells first (classic feel)
     const intersections = shuffle(allCells.filter(c => c.idiomIds.length >= 2), rng);
     for (const cell of intersections) {
       if (blankKeys.size >= targetBlanks) break;
-      if (rng() < 0.7 && canBlankCell(cell)) {
+      if (rng() < 0.7 && canBlankCell(cell, false)) {
         markBlank(cell);
       }
     }
@@ -346,22 +414,33 @@
       const dr = idiom.dir === 'V' ? 1 : 0;
       const dc = idiom.dir === 'H' ? 1 : 0;
       const positions = shuffle([0, 1, 2, 3], rng);
+      let placed = false;
       for (const p of positions) {
         const cell = grid.cells.get(`${idiom.r + p * dr},${idiom.c + p * dc}`);
-        if (canBlankCell(cell)) {
+        if (canBlankCell(cell, false)) {
           markBlank(cell);
+          placed = true;
           break;
+        }
+      }
+      if (!placed) {
+        for (const p of positions) {
+          const cell = grid.cells.get(`${idiom.r + p * dr},${idiom.c + p * dc}`);
+          if (canBlankCell(cell, true)) {
+            markBlank(cell);
+            break;
+          }
         }
       }
     }
 
-    // Step 3: Fill up to targetBlanks with remaining cells
+    // Step 3: Fill up to targetBlanks with remaining non-protected cells
     const remaining = shuffle(allCells, rng);
     for (const cell of remaining) {
       if (blankKeys.size >= targetBlanks) break;
       const key = `${cell.r},${cell.c}`;
       if (blankKeys.has(key)) continue;
-      if (canBlankCell(cell)) {
+      if (canBlankCell(cell, false)) {
         markBlank(cell);
       }
     }

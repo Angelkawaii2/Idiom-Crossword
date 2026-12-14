@@ -330,13 +330,13 @@ html, body {
   box-shadow: 0 3px 0 var(--tile-filled-edge);
 }
 
-/* 成语全部填对 -> 护眼翠绿 + 白字 */
+/* 成语全部填对 -> 护眼翠绿 + 白字（可点击查看该成语解析） */
 .grid-cell.cell-correct {
   background: var(--tile-correct-bg);
   color: var(--tile-correct-text);
   border: 2px solid var(--tile-correct-border);
   box-shadow: 0 3px 0 var(--tile-correct-edge);
-  cursor: default;
+  cursor: pointer;
 }
 
 /* 填满但错误 -> 醒目红底 + 白字 */
@@ -1619,10 +1619,17 @@ body.large-font .version-footer {
 
 /* 过关弹窗 */
 .win-banner {
+  position: relative;
   background: linear-gradient(180deg, #FFF3CC 0%, #FCE6A6 100%);
   border-bottom: 2px solid #DEC073;
   padding: 18px 16px 14px 16px;
   text-align: center;
+}
+
+.win-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
 }
 
 .win-emoji {
