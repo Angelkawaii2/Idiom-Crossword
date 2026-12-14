@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const BUNDLE_VERSION = '1.2.1';
+const BUNDLE_VERSION = '1.0.0';
 const BUNDLE_FILES = ['index.html', 'style.css', 'app.js', 'generator.js', 'idioms-data.js', 'icon-192.png'];
 
 const PORT = parseInt(process.env.PORT || '3000', 10);

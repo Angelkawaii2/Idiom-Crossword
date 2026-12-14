@@ -7,8 +7,8 @@
   const PENDING_TELEMETRY_KEY = 'cy_pending_telemetry_v1';
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
-  const APP_VERSION = '1.2.1';
-  const APP_BUILD = '20261214-3';
+  const APP_VERSION = '1.0.0';
+  const APP_BUILD = '20261214';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
