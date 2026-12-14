@@ -1096,6 +1096,40 @@ body.large-font .install-step-note {
   border-radius: 12px;
 }
 
+.setting-slider-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.slider-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.slider-val {
+  font-size: 16px;
+  font-weight: 900;
+  color: #2E7D22;
+}
+
+.range-slider {
+  width: 100%;
+  height: 30px;
+  accent-color: #54B83F;
+  cursor: pointer;
+}
+
+.slider-marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7D8A96;
+  margin-top: -4px;
+}
+
 .setting-label {
   font-size: 16px;
   font-weight: 800;

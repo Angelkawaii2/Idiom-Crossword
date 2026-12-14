@@ -8,7 +8,7 @@
   const ARCHIVE_TELEMETRY_KEY = 'cy_archive_telemetry_v1';
   const COOKIE_PID = 'cy_pid';
   const APP_VERSION = '1.0.0';
-  const APP_BUILD = '20261214-2';
+  const APP_BUILD = '20261214-3';
 
   const DEFAULT_SAVE = {
     difficulty: 'medium', // 默认标准模式
@@ -18,6 +18,7 @@
     soundOn: true,
     bgmOn: true, // 默认开启舒缓背景音乐
     largeFont: false,
+    candScale: 100, // 候选字号无级调节比例（75-135，默认 100 折中尺寸）
     flyDurationMs: 500, // 默认更舒缓的飞字速度（可自定义 0-5000ms）
     helpFillCount: 1,
     helpCooldownSec: 30,
@@ -379,6 +380,8 @@
     btnSoundToggle: document.getElementById('btn-sound-toggle'),
     btnBgmToggle: document.getElementById('btn-bgm-toggle'),
     btnFontToggle: document.getElementById('btn-font-toggle'),
+    rangeCandScale: document.getElementById('range-cand-scale'),
+    candScaleVal: document.getElementById('cand-scale-val'),
     btnInstallPwa: document.getElementById('btn-install-pwa'),
     modalInstallGuide: document.getElementById('modal-install-guide'),
     installGuideBody: document.getElementById('install-guide-body'),
@@ -818,7 +821,7 @@
 
   // 动态适配待选字区 + 棋盘区：
   // 1. 兼容 Android 10 WebView（不依赖 dvh），确保整页绝不超出视窗且待选字不滚动
-  // 2. 适当让出棋盘高度，确保底部候选区字块和字体足够大、触控轻松清晰
+  // 2. 采用折中默认字块（62px / 36px），并支持设置菜单内 75%-135% 无级实时缩放
   function layoutCandidates() {
     if (!puzzle || !els.candidatesGrid) return;
     const count = puzzle.candidates.length;
@@ -831,24 +834,26 @@
     const availW = (els.candidatesGrid.clientWidth || (window.innerWidth - 24)) - 4;
     const usedChromeH = (topBar ? topBar.offsetHeight : 54) + (toolsBar ? toolsBar.offsetHeight : 56) + 26;
 
-    // 适当缩小棋盘保底高度，优先保证底部候选区大字块与大字体
-    const minBoardH = Math.max(175, Math.min(shellH * 0.40, puzzle.rows * 44 + 20));
-    const maxCandH = Math.max(96, shellH - usedChromeH - minBoardH);
+    const scale = Math.max(75, Math.min(135, Number(saveData.candScale) || 100)) / 100;
+    const minBoardH = Math.max(185, Math.min(shellH * 0.45, puzzle.rows * 48 + 22));
+    const maxCandH = Math.max(88, shellH - usedChromeH - minBoardH);
 
-    let size = saveData.largeFont ? 76 : 68;
-    let gap = 8;
+    const baseSize = saveData.largeFont ? 68 : 62;
+    let size = Math.round(baseSize * scale);
+    size = Math.max(42, Math.min(84, size));
+    let gap = size >= 60 ? 8 : 6;
 
-    while (size > 46) {
+    while (size > 42) {
       const perRow = Math.max(1, Math.floor((availW + gap) / (size + gap)));
       const rows = Math.ceil(count / perRow);
       const totalH = rows * size + (rows - 1) * gap + 10;
       if (totalH <= maxCandH) break;
       size -= 2;
-      if (size <= 54) gap = 6;
+      if (size <= 52) gap = 6;
     }
 
-    const fontRatio = saveData.largeFont ? 0.64 : 0.62;
-    const font = Math.max(28, Math.round(size * fontRatio));
+    const fontRatio = saveData.largeFont ? 0.60 : 0.58;
+    const font = Math.max(24, Math.round(size * fontRatio));
     els.candidatesGrid.style.setProperty('--cand-size', size + 'px');
     els.candidatesGrid.style.setProperty('--cand-font', font + 'px');
     els.candidatesGrid.style.setProperty('--cand-gap', gap + 'px');
@@ -1586,6 +1591,12 @@
     els.btnFontToggle.setAttribute('aria-pressed', saveData.largeFont ? 'true' : 'false');
     els.btnFontToggle.textContent = saveData.largeFont ? '已开启' : '关闭';
 
+    if (els.rangeCandScale) {
+      const sc = Math.max(75, Math.min(135, Number(saveData.candScale) || 100));
+      els.rangeCandScale.value = String(sc);
+      if (els.candScaleVal) els.candScaleVal.textContent = sc + '%';
+    }
+
     updateInstallButtonUI();
     updateVersionFooterUI();
 
@@ -1715,6 +1726,19 @@
       els.btnFontToggle.textContent = saveData.largeFont ? '已开启' : '关闭';
       layoutGrid();
     });
+
+    // 候选字号无级滑块实时调节
+    if (els.rangeCandScale) {
+      els.rangeCandScale.addEventListener('input', () => {
+        const sc = Math.max(75, Math.min(135, parseInt(els.rangeCandScale.value, 10) || 100));
+        saveData.candScale = sc;
+        if (els.candScaleVal) els.candScaleVal.textContent = sc + '%';
+        layoutGrid();
+      });
+      els.rangeCandScale.addEventListener('change', () => {
+        persistSave();
+      });
+    }
 
     // 云端备份码恢复
     els.btnRestoreCode.addEventListener('click', async () => {
